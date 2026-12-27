@@ -1,0 +1,8 @@
+torch==2.8.0
+torchvision==0.23.0
+torchsummary==1.5.1
+numpy>=1.26,<3
+matplotlib>=3.8,<4
+Pillow>=10
+ipykernel>=6.30,<8
+

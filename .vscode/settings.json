@@ -1,0 +1,8 @@
+{
+    "explorer.fileNesting.enabled": true,
+    "explorer.fileNesting.expand": false,
+    "explorer.fileNesting.patterns": {
+        "FinalProject_CIFAR10.ipynb": "HUONG_DAN_VAN_DAP.md, README.md, requirements.txt",
+        "CNN_Architecture.drawio": "CNN_Architecture.pdf, Model1.png, Model2.png, Model3.png"
+    }
+}
