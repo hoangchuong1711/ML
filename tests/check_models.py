@@ -7,7 +7,10 @@ if hasattr(sys.stdout,'reconfigure'):
     sys.stdout.reconfigure(encoding='utf-8')
 def read_cells():
     nb = json.loads((ROOT/'FinalProject_CIFAR10.ipynb').read_text('utf-8'))
-    return {c['id']:''.join(c['source']) for c in nb['cells'] if c['cell_type']=='code'}
+    cells = {c['id']:''.join(c['source']) for c in nb['cells'] if c['cell_type']=='code'}
+    practice = json.loads((ROOT/'On_tap_CNN_CIFAR10.ipynb').read_text('utf-8'))
+    cells['checks'] = next(''.join(c['source']) for c in practice['cells'] if c['id']=='checks')
+    return cells
 def real_batches(scope, net, loader, testloader, steps):
     """Thử trên ảnh thật, chỉ giữ thời gian và trạng thái. Không lưu trọng số."""
     torch=scope['torch']
@@ -62,9 +65,9 @@ def run():
             args.error('Chọn từ 1 đến 100 batch để thử nhanh.')
         import os
         os.chdir(ROOT)
-        exec(cells['config'],scope)
-        scope['LOAD_DATA']=True
         exec(cells['data'],scope)
+        scope['trainloader'] = scope['make_loader'](True)
+        scope['testloader'] = scope['make_loader'](False)
     out={}
     for i in ([a.model] if a.model else (1,2,3)):
         net=scope[f'Model{i}']().to(device)

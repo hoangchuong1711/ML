@@ -1,15 +1,24 @@
-# Đồ án phân loại ảnh
+# Phân loại ảnh CIFAR-10
 
-**Mở [FinalProject_CIFAR10.ipynb](FinalProject_CIFAR10.ipynb) trong VS Code, chọn kernel .venv và bấm Run All.** Chỉ đọc ba bước đầu. Máy đọc bốn ảnh trong `data`, cho qua mạng rồi hiện đáp án bên cạnh dự đoán. Mạng mới khởi tạo có thể đoán sai.
+| Việc cần làm | Mở tệp nào | Cách chạy |
+|---|---|---|
+| Đọc code gốc hoặc huấn luyện | [FinalProject_CIFAR10.ipynb](FinalProject_CIFAR10.ipynb) | Chọn kernel `.venv`. Để `HUAN_LUYEN = 0` và **Run All** để nạp định nghĩa. Xem ba model ở mục 3–5. |
+| Tập sửa khi vấn đáp | [On_tap_CNN_CIFAR10.ipynb](On_tap_CNN_CIFAR10.ipynb) | Chạy A, lớp muốn sửa ở B và ô C. Ô C mặc định gọi Model 3. Dùng D khi cần kiểm tra từng lớp. |
+| Đối chiếu với sơ đồ | [Bản in ba trang A3](diagrams/CNN_Architecture.pdf) · [Draw.io](diagrams/CNN_Architecture.drawio) | Mở bản sao để sửa tiếp sức. Giữ nguyên sơ đồ gốc và notebook chính để nộp. |
+| Ôn cách tính | [Hướng dẫn và 32 bài sửa](HUONG_DAN_VAN_DAP.md) | Bắt đầu với bài đổi toàn bộ Conv 5×5 của Model 3, sau đó thử ba lượt sửa liên tiếp. |
 
-**Muốn xem sơ đồ?** Mở [Mo_so_do.html](diagrams/Mo_so_do.html) bằng Chrome hoặc Edge. Bấm **Sao chép liên kết** để dán sang trình duyệt khác. Link giữ một bản tại thời điểm tạo. Để chỉnh và lưu thay đổi, dùng [bản Draw.io](diagrams/CNN_Architecture.drawio). [Bản in](diagrams/CNN_Architecture.pdf) có ba trang A3 ngang.
+## Huấn luyện và đánh giá
 
-## Chỉ khi cần
+1. Nếu máy mới chưa có thư viện, chạy `python -m pip install -r requirements.txt` trong môi trường Python đã chọn. Notebook chính chạy độc lập, kể cả trên Colab. Có GPU CUDA thì dùng GPU, nếu không thì dùng CPU.
+2. Trong mục 1, chọn `HUAN_LUYEN = 1`, `2` hoặc `3`, giữ `CHI_CHAM_LAI = False` rồi **Run All**. Mỗi lần chỉ chạy một mạng. Dữ liệu tự tải vào `data/` nếu thiếu. Mỗi epoch có 12.500 batch. Sau mỗi epoch, notebook lưu trọng số và trạng thái SGD trong `checkpoints/modelN.pt`. Chạy lại sẽ tiếp tục từ epoch đã lưu gần nhất.
+3. Mục 7 định nghĩa cách chấm. Mục 8 chạy train và test. Mục 9 vẽ đồ thị và tổng hợp kết quả trong `results/comparison.csv`. Để chỉ chấm lại, giữ số model và đặt `CHI_CHAM_LAI = True`. Cần checkpoint đã học đủ 10 epoch. Nếu dùng Colab, lưu lại cả `checkpoints/` và `results/` trước khi kết thúc phiên.
+4. Muốn thử ảnh cá nhân, giữ `HUAN_LUYEN = 0`, chạy **Run All** rồi bỏ dấu `#` trước `thu_anh('anh.jpg', 1)` ở mục 10. Thay tên ảnh và số model, chạy riêng ô cuối.
 
-- **Vấn đáp** — Sửa class, chạy lại cell đó và thử `test_model(Model1())`. [32 tình huống](HUONG_DAN_VAN_DAP.md) vẫn dùng được. Ví dụ trong tài liệu ghi tên đối số, còn notebook viết gọn theo thứ tự kênh vào, kênh ra, kernel, stride, padding. Trên hình, U là ghép kênh và + là cộng. Các tên x1, x2 trong tài liệu lần lượt chỉ đầu ra Conv1, Conv2. Đọc theo mũi tên.
-- **Huấn luyện** — Trong notebook tìm `HUAN_LUYEN = 0`. Chọn 1, 2 hoặc 3 và chạy lại từ đầu. Dùng `CHI_CHAM_LAI = True` để chỉ nạp và chấm mạng đã học đủ 10 epoch. Không dùng điểm dự đoán của bốn ảnh ở bước 3 làm accuracy. Kết quả chấm chính thức sẽ ở cuối notebook. Khi sử dụng Colab, chỉ tải lên notebook. Chọn GPU nếu có và giữ lại hai thư mục `checkpoints` và `results` trước khi đóng phiên.
-- **Dữ liệu và thư viện** — `data` có ảnh CIFAR-10, `.venv` có các thư viện. Không cần mở hai thư mục này. Nếu máy mới chưa cài thì dùng `python -m pip install -r requirements.txt`. Notebook tự tải bộ ảnh nếu thiếu. Để chạy không có dữ liệu, chạy ô import trong bước 2, ô class và ô công cụ vấn đáp rồi dùng `test_model(Model1())`.
-- **Kiểm tra** — Chạy `python tests/check_models.py` với môi trường đã cài. Script đọc lớp từ notebook. Muốn đo lại tốc độ, thêm `--benchmark 14 --real-batches 24`. Các tệp phụ được nhóm dưới notebook hoặc bản vẽ trong Explorer của VS Code. Vị trí thật của tệp không đổi.
+## Trước buổi báo cáo
+
+- Theo kinh nghiệm nhóm đã báo cáo, chuẩn bị laptop và ba bản thiết kế. Khi nộp qua UTEx, đối chiếu yêu cầu của lớp về định dạng. Giữ sẵn notebook chính, bản thiết kế gốc Draw.io và bản PDF. Ôn tập trên bản sao riêng.
+- Muốn xem sơ đồ trong trình duyệt, mở [Mo_so_do.html](diagrams/Mo_so_do.html). Liên kết sao chép từ trang này phản ánh bản vẽ tại thời điểm tạo.
+- Lệnh `python tests/check_models.py` dùng kiến trúc trong notebook chính và công cụ kiểm tra trong notebook ôn tập. Thêm `--real-batches 2` để thử ngắn trên CIFAR-10. Lệnh này không lưu trọng số hay tính accuracy chính thức.
 
 ## Đối chiếu đề
 
@@ -21,4 +30,4 @@
 
 [Đề bài](https://docs.google.com/document/d/1FuTK1d_x4uyUhSl3H33ka3XMaNQG7Fcs/edit) ghi cận trên Model 2 là “15”, ở đây hiểu là 15 triệu. Mỗi mạng cần 10–50 epoch và tỷ lệ đúng chung cùng từng lớp. Chuẩn bị bản vẽ giấy và mã sau vấn đáp. Chưa thể đối chiếu thiết kế với các nhóm khác.
 
-Giữ batch 4, SGD, learning rate 0,001, momentum 0,9, CrossEntropyLoss, chuẩn hóa 0,5 như tutorial PyTorch. Mặc định 2 worker, nếu Windows lỗi khi tải thì đặt WORKERS bằng 0. Mỗi epoch lưu lại trạng thái để tiếp tục. Ước tính CPU khoảng 7 giờ cho cả ba mạng, mỗi mạng 10 epoch, dựa trên lần thử ngắn 24 batch đo mỗi mạng sau 3 batch làm nóng. Chưa huấn luyện đủ và chưa đo điểm chính thức.
+Cấu hình theo tutorial gồm batch 4, SGD với learning rate 0,001 và momentum 0,9, CrossEntropyLoss, chuẩn hóa mỗi kênh với trung bình và độ lệch chuẩn 0,5. DataLoader dùng `num_workers=0` để chạy trong cùng tiến trình trên Windows.

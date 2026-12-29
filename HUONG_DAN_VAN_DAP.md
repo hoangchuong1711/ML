@@ -1,6 +1,51 @@
 # Tự sửa CNN khi vấn đáp · CIFAR-10
 
-**Bài đầu tiên trong 10 phút.** Mở [notebook](FinalProject_CIFAR10.ipynb) và [trang 1 sơ đồ](diagrams/Model1.png). Chạy mặc định. Tìm `cat1` trong Model 1. Che kết quả, cộng 24 với 40. Đổi 24 thành 32. Đoán lỗi đầu tiên rồi làm câu 02. Đến khi nói được tại sao phải nhìn cả đường tắt, hãy chuyển sang câu 06 và 11.
+## Thực hành đầu buổi · Model 3
+
+Mở [notebook ôn tập](On_tap_CNN_CIFAR10.ipynb) và [sơ đồ Model 3](diagrams/Model3.png). Chạy A rồi chạy class Model 3 ở B. Giữ bản thiết kế gốc và code nộp riêng. Trên bản luyện, mỗi người nhận lại đúng phiên bản mà người trước vừa sửa.
+
+**Trước khi xin chạy**, từng người tự tính C × H × W của hai nhánh. Ghi các số lên sơ đồ, kiểm tra cả đầu vào của Conv kế tiếp và FC. Nếu phải sửa ngoài yêu cầu, trình bày vị trí, thông số và lý do để xin phép trước. Đây là cách luyện dựa trên kinh nghiệm một nhóm đã báo cáo, yêu cầu thực tế có thể khác.
+
+### Bài 1 · Đổi mọi Conv 5×5 thành k = 3, s = 1, p = 0
+
+Trong class Model 3 gốc, đánh dấu Conv **4, 5, 7, 10, 12, 13, 15, 17, 19, 20**. Giữ số kênh. Ví dụ, Conv4 từ `nn.Conv2d(32, 40, 5, 1, 2)` thành `nn.Conv2d(32, 40, 3, 1, 0)`. Mỗi Conv vừa đổi làm giảm mỗi cạnh 2 ô. Trước khi chạy, tìm chỗ lệch đầu tiên.
+
+| Vị trí | Cách tính một cạnh | C × H × W |
+|---|---|---|
+| Đầu ra add1 | Cả hai nhánh giữ nguyên 32 | 32 × 32 × 32 |
+| Conv3 gốc | (32 + 2 − 3) / 1 + 1 = 32 | 24 × 32 × 32 |
+| Conv4 vừa đổi | (32 − 3) / 1 + 1 = 30 | 40 × 30 × 30 |
+| cat1 | H, W khác nhau | Chưa ghép được |
+
+**In riêng H, W khi được yêu cầu.** Chèn hai dòng dưới ngay trước `cat1` trong `forward`, cùng mức thụt lề với `cat1`. Chạy lại class và ô C. Dùng lệnh này để xem hai nhánh trước khi ghép. Xóa hai dòng tạm và chạy lại class trước khi chạy toàn mạng.
+
+```python
+print("x3 H,W", tuple(x3.shape[-2:]), "x4 H,W", tuple(x4.shape[-2:]))
+return x3, x4
+```
+
+**Cách trình bày khi xin sửa thêm** — “Thưa thầy, nhánh Conv3 đang ra 32 × 32, nhánh Conv4 ra 30 × 30. Em xin đổi padding của Conv3 từ 1 xuống 0 để hai nhánh cùng ra 30 × 30, giữ nguyên 24 và 40 kênh. Sau ghép sẽ có 64 kênh.”
+
+Nếu được đồng ý, tính tiếp. Pool1 đưa 30 về 15. Conv5 đã đổi đưa 15 về 13. Conv6 giữ 13. **add2** đang cộng `p1` có 64 × 15 × 15 với `x6` có 64 × 13 × 13. Dừng tại đó và đề xuất bước tiếp. Ở cuối mạng, hai Conv19 và Conv20 mới đều giảm 2 ô mỗi cạnh, nên đầu vào Conv19 cần ít nhất 5 × 5. Không thể mặc định giữ `fc1 = Linear(4096, 1792)` nếu chưa tính đến cuối.
+
+**Nếu hai nhánh là 7 × 7 và 5 × 5**, có thể xin thêm một Conv trên nhánh 7 × 7, đặt k = 3, s = 1, p = 0. Cạnh ra là 7 − 3 + 1 = 5. Khi ghép, có thể giữ số kênh để không làm thay đổi tổng kênh. Khi cộng, chọn số kênh ra bằng nhánh kia. Tính lại số tham số nếu yêu cầu vẫn áp dụng.
+
+### Bài 2 · Ba người nối tiếp trên một bản Model 3
+
+Bắt đầu từ bản gốc cho bài này. Trong cùng bài, giữ nguyên chỉnh sửa từ lượt trước. Mỗi lượt coi thay đổi trong bảng là yêu cầu đã được chấp thuận, bao gồm việc cập nhật FC để khớp đầu vào.
+
+| Lượt | Yêu cầu | Mốc cần tự kiểm tra |
+|---|---|---|
+| 1 | Đổi stride Conv13 từ 1 thành 2 | Sau Pool3 còn 4 × 4. Conv13 cho 2 × 2. Sau Conv20 còn 256 × 2 × 2, nên FC1 nhận 1.024. |
+| 2 | Bỏ Pool3, giữ stride Conv13 vừa sửa | Cho Conv13 nhận `add3` trực tiếp. Cạnh vào 8, ra 4. FC1 nhận 4.096. Giữ `self.pool` vì hai Pool trước còn dùng. |
+| 3 | Thêm MaxPool 2 × 2, stride 2 sau Conv20 | Dùng `flat = torch.flatten(self.pool(x20), 1)`. Cạnh cuối còn 2, FC1 nhận 1.024. |
+
+Sau mỗi lượt, chạy lại class và ô C. Cần ra `[1, 10]`. Kiểm tra thêm kích thước từng lớp ở D. Cả ba lượt đã chạy ra đúng kích thước, có gradient và cập nhật được trọng số trên bản thử. Công cụ D vẫn báo hai loại cảnh báo nếu so với đề gốc.
+
+- Lượt 1 và 3 có 10.892.906 tham số, thấp hơn mốc 15 triệu của Model 3 do đầu vào FC1 giảm. Lượt 2 có 16.397.930 tham số nhưng chỉ còn 2 lần Pool.
+- Cần hỏi thầy có giữ ràng buộc số tham số và số lần Pool của đề gốc sau khi sửa hay không. Chưa tự tăng số nơron hoặc thêm lớp để bù.
+
+**Luyện tiếp với Model 1.** Mở [sơ đồ Model 1](diagrams/Model1.png). Tìm `cat1`, cộng 24 với 40. Đổi 24 thành 32. Đoán lỗi đầu tiên rồi làm câu 02, sau đó sang câu 06 và 11.
 
 - **A** giúp đọc hình, hiểu từng phép tính và phân biệt học với kiểm tra.
 - **B** nối từng dòng `forward` với sơ đồ và phép tính tay.
@@ -254,7 +299,7 @@ Trong các bảng sau, `a` là số đầu ra **mới của dòng đang xét**. 
 
 ## D · 32 bài sửa tại chỗ
 
-**Cách tập.** Chạy notebook mặc định một lần. Lưu một bản gốc trước khi luyện. Trong một cell tạm, sao chép nguyên class cần sửa, giữ nguyên tên. Đọc yêu cầu, tính nhẩm, sửa cell tạm, chạy lại định nghĩa class rồi chạy lệnh kiểm tra ở cuối câu. Sau mỗi bài chạy lại cell class gốc. Không cần chạm vào dữ liệu hay checkpoint. Mỗi lần thay class phải tạo đối tượng mới.
+**Cách tập.** Trong notebook ôn tập, chạy A, class cần dùng ở B và ô công cụ ở D một lần. Trong một cell tạm, sao chép nguyên class cần sửa, giữ nguyên tên. Đọc yêu cầu, tính nhẩm, sửa cell tạm, chạy lại định nghĩa class rồi chạy lệnh kiểm tra ở cuối câu. Sau mỗi bài chạy lại cell class gốc. Không cần chạm vào dữ liệu hay checkpoint. Mỗi lần thay class phải tạo đối tượng mới.
 
 Hai khung trong mỗi câu chỉ trích **các dòng thay đổi**. Dòng `self... = nn...` ở `__init__`, phép tính ở `forward`, lệnh `test_model` ở ngoài class. Xóa dòng cũ không có trong bản mới. Giữ các dòng khác tại chỗ và cập nhật chú thích shape. Khi thêm lớp, khai báo nó trước `def forward` và gọi trước dòng sử dụng kết quả. Một số bài giữ tên cũ như `cat2` khi đổi toán tử để dễ thấy phần cần sửa. Khi dùng lâu dài, đổi tên đồng bộ ở mọi nơi và vẽ lại. Nhật ký đánh số Cat/Add theo **thứ tự thực thi**.
 
